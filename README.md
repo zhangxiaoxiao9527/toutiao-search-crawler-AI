@@ -1,13 +1,17 @@
 # toutiao-search-crawler-AI
 
-基于 Python 的今日头条搜索爬虫与 AI 摘要项目。项目会先使用 Playwright 抓取今日头条搜索结果中的文章数据，再通过 MiniMax-M2.7 的 OpenAI 兼容接口生成中文摘要，并将最终结果输出到控制台。
+基于 Python 的今日头条搜索爬虫与 AI 摘要项目。项目会先使用 Playwright 抓取今日头条搜索结果中的文章数据，再通过 OpenAI 兼容接口调用大模型生成中文摘要，并将最终结果输出到控制台。
+
+## 运行示例
+![示例](./img/1.png)
 
 ## 功能特性
 
 - 使用关键词抓取今日头条搜索结果
 - 自动进入文章详情页提取标题、正文、发布时间、作者、点赞数和链接
 - 支持并发抓取文章详情页
-- 使用 OpenAI Python SDK 的兼容接口调用 MiniMax-M2.7
+- 使用 OpenAI Python SDK 接入 OpenAI 兼容大模型服务
+- 支持通过环境变量替换 `BASE_URL`、`API_KEY` 和模型名称
 - 将多篇文章内容汇总为结构化中文摘要
 - 使用 `requirements.txt` 管理依赖，适合轻量脚本和快速部署
 
@@ -16,7 +20,7 @@
 - Python 3.10+
 - Playwright
 - OpenAI Python SDK
-- MiniMax-M2.7
+- OpenAI-compatible LLM API
 - python-dotenv
 
 ## 项目结构
@@ -24,7 +28,7 @@
 ```text
 .
 ├── main.py                     # 程序入口：抓取数据并调用大模型总结
-├── summarizer.py               # MiniMax OpenAI 兼容接口调用逻辑
+├── summarizer.py               # OpenAI 兼容大模型接口调用逻辑
 ├── requirements.txt            # Python 依赖列表
 ├── .env.example                # 环境变量示例
 └── toutiao_search_crawler/
@@ -43,7 +47,7 @@
       ↓
 并发抓取文章正文和元数据
       ↓
-调用 MiniMax-M2.7 总结文章内容
+调用 OpenAI 兼容大模型总结文章内容
       ↓
 在控制台打印摘要结果
 ```
@@ -73,25 +77,17 @@ python -m venv .venv
 Copy-Item .env.example .env
 ```
 
-然后在 `.env` 中填写 MiniMax API Key：
+然后在 `.env` 中填写 OpenAI 兼容大模型服务配置：
 
 ```text
-MINIMAX_API_KEY=your_minimax_api_key
+LLM_API_KEY=your_openai_compatible_api_key
+LLM_BASE_URL=https://api.minimaxi.com/v1
+LLM_MODEL=MiniMax-M2.7
 ```
 
-MiniMax OpenAI 兼容接口地址已在代码中固定为：
+`LLM_BASE_URL`、`LLM_API_KEY` 和 `LLM_MODEL` 都是通用配置。只要目标服务兼容 OpenAI Chat Completions API，就可以替换为其他服务商的接口地址、密钥和模型名称。
 
-```text
-https://api.minimaxi.com/v1
-```
-
-默认模型：
-
-```text
-MINIMAX_MODEL=MiniMax-M2.7
-```
-
-可选配置：
+可选爬虫配置：
 
 ```text
 TOUTIAO_SEARCH_KEYWORD=人工智能 最新进展
@@ -132,10 +128,10 @@ TOUTIAO_DELAY_SECONDS=0.8
 
 ## 输出示例
 
-程序会在抓取完成后输出 MiniMax 生成的摘要：
+程序会在抓取完成后输出大模型生成的摘要：
 
 ```text
-===== MiniMax 总结结果 =====
+===== 大模型总结结果 =====
 
 1. 总览
 ...
@@ -149,25 +145,35 @@ TOUTIAO_DELAY_SECONDS=0.8
 
 ## 常见问题
 
-### 1. 提示缺少 `MINIMAX_API_KEY`
+### 1. 提示缺少 `LLM_API_KEY`
 
 请确认已经创建 `.env` 文件，并填写：
 
 ```text
-MINIMAX_API_KEY=your_minimax_api_key
+LLM_API_KEY=your_openai_compatible_api_key
 ```
 
 注意：`.env.example` 只是模板文件，程序运行时默认读取 `.env`。
 
 ### 2. 出现 `openai.APIConnectionError`
 
-通常是当前网络无法连接 MiniMax 接口。请检查：
+通常是当前网络无法连接大模型接口。请检查：
 
-- 当前网络是否可以访问 `https://api.minimaxi.com/v1`
+- `LLM_BASE_URL` 是否正确
+- 当前网络是否可以访问该接口地址
 - 是否需要配置代理
-- API Key 所属区域是否与当前接口地址匹配
+- API Key 所属服务商或区域是否与接口地址匹配
 
-### 3. Playwright 提示找不到浏览器
+### 3. 大模型接口返回 HTTP 错误
+
+请根据错误信息检查：
+
+- `LLM_API_KEY` 是否有效
+- `LLM_MODEL` 是否为当前服务商支持的模型名称
+- 当前账号是否有该模型的调用权限
+- 请求内容是否超过模型上下文长度限制
+
+### 4. Playwright 提示找不到浏览器
 
 请安装 Chromium：
 
@@ -175,7 +181,7 @@ MINIMAX_API_KEY=your_minimax_api_key
 .\.venv\Scripts\python -m playwright install chromium
 ```
 
-### 4. 没有抓取到文章
+### 5. 没有抓取到文章
 
 可能原因包括：
 

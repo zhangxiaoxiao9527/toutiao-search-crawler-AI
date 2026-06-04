@@ -12,7 +12,7 @@ from toutiao_search_crawler.crawler import DEFAULT_KEYWORD, ToutiaoCrawler
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Crawl Toutiao search results and summarize them with MiniMax.")
+    parser = argparse.ArgumentParser(description="Crawl Toutiao search results and summarize them with an OpenAI-compatible LLM.")
     parser.add_argument(
         "--keyword",
         default=os.getenv("TOUTIAO_SEARCH_KEYWORD", DEFAULT_KEYWORD),
@@ -60,7 +60,7 @@ async def async_main() -> None:
         return
 
     summary = summarize_articles(articles)
-    print("\n===== MiniMax 总结结果 =====\n")
+    print("\n===== 大模型总结结果 =====\n")
     print(summary)
 
 

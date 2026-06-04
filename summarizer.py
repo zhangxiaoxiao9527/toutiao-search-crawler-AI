@@ -8,18 +8,21 @@ from openai import APIConnectionError, APIStatusError, OpenAI
 
 from toutiao_search_crawler import ArticleData
 
-MINIMAX_BASE_URL = "https://api.minimaxi.com/v1"
-DEFAULT_MINIMAX_MODEL = "MiniMax-M2.7"
+DEFAULT_LLM_BASE_URL = "https://api.minimaxi.com/v1"
+DEFAULT_LLM_MODEL = "MiniMax-M2.7"
 
 
 def summarize_articles(articles: list[ArticleData]) -> str:
-    api_key = os.getenv("MINIMAX_API_KEY")
+    api_key = os.getenv("LLM_API_KEY")
     if not api_key:
-        raise RuntimeError("请先设置 MINIMAX_API_KEY 环境变量，或在 .env 文件中填写该值。")
+        raise RuntimeError("请先设置 LLM_API_KEY 环境变量，或在 .env 文件中填写该值。")
+
+    base_url = os.getenv("LLM_BASE_URL", DEFAULT_LLM_BASE_URL).strip().rstrip("/")
+    model = os.getenv("LLM_MODEL", DEFAULT_LLM_MODEL)
 
     client = OpenAI(
         api_key=api_key,
-        base_url=MINIMAX_BASE_URL,
+        base_url=base_url,
         timeout=60.0,
         max_retries=1,
     )
@@ -27,7 +30,7 @@ def summarize_articles(articles: list[ArticleData]) -> str:
     payload = [_compact_article(article) for article in articles]
     try:
         response = client.chat.completions.create(
-            model=os.getenv("MINIMAX_MODEL", DEFAULT_MINIMAX_MODEL),
+            model=model,
             messages=[
                 {
                     "role": "system",
@@ -49,15 +52,17 @@ def summarize_articles(articles: list[ArticleData]) -> str:
         )
     except APIConnectionError as exc:
         raise RuntimeError(
-            "连接 MiniMax OpenAI 兼容接口失败。当前固定接口地址为 "
-            f"{MINIMAX_BASE_URL}。请检查当前网络是否需要代理，"
-            "或是否阻断了该域名。"
+            "连接 OpenAI 兼容大模型接口失败。请检查：\n"
+            f"1. LLM_BASE_URL 当前为 {base_url}\n"
+            "2. 当前网络是否需要代理\n"
+            "3. 当前 API Key 是否属于该服务商或区域"
         ) from exc
     except APIStatusError as exc:
         raise RuntimeError(
-            f"MiniMax 接口返回错误：HTTP {exc.status_code}，{exc.response.text}"
+            f"大模型接口返回错误：HTTP {exc.status_code}，{exc.response.text}"
         ) from exc
     return response.choices[0].message.content or ""
+
 
 def _compact_article(article: ArticleData) -> dict[str, Any]:
     data = article.to_dict()
